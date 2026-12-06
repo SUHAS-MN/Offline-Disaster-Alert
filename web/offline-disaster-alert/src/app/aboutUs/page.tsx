@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 
 
+
 // ==========================================
 // TEAM MEMBERS
 // ==========================================
@@ -35,6 +36,919 @@ const TEAM = [
     }
 ];
 
+
+function MissionSection() {
+
+    const missionRef = useRef(null);
+    const stageRef = useRef(null);
+    const cubeRef = useRef(null);
+    const hoverRef = useRef(null);
+
+    const features = [
+        {
+            number: "01",
+            title: "Offline Connectivity",
+            description:
+                "Communicate without relying on conventional internet infrastructure.",
+            rotation: "rotateY(0deg)"
+        },
+        {
+            number: "02",
+            title: "Artificial Intelligence",
+            description:
+                "Intelligent assistance designed to support decision-making during emergencies.",
+            rotation: "rotateY(90deg)"
+        },
+        {
+            number: "03",
+            title: "Device Discovery",
+            description:
+                "Discover nearby devices and establish local connections.",
+            rotation: "rotateY(180deg)"
+        },
+        {
+            number: "04",
+            title: "Data Sharing",
+            description:
+                "Exchange messages and essential information between connected devices.",
+            rotation: "rotateY(270deg)"
+        },
+        {
+            number: "05",
+            title: "Our Mission",
+            description:
+                "When networks fail, connections shouldn't.",
+            rotation: "rotateX(90deg)"
+        },
+        {
+            number: "06",
+            title: "Disaster Response",
+            description:
+                "Help isolated communities remain connected when conventional communication fails.",
+            rotation: "rotateX(-90deg)"
+        }
+    ];
+
+
+    useEffect(() => {
+
+        const section = missionRef.current;
+        const stage = stageRef.current;
+        const cube = cubeRef.current;
+        const hoverLayer = hoverRef.current;
+
+        if (!section || !stage || !cube || !hoverLayer)
+            return;
+
+
+        // =====================================
+        // ROTATION AND MOMENTUM
+        // =====================================
+
+        const rotation = {
+            x: -14,
+            y: 24
+        };
+
+        const velocity = {
+            x: 0,
+            y: 0.12
+        };
+
+        let dragging = false;
+        let hovering = false;
+        let pointerId = null;
+
+        let lastX = 0;
+        let lastY = 0;
+
+        const reducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+
+        // =====================================
+        // RESPONSIVE CUBE DIMENSIONS
+        // =====================================
+
+        const resize = () => {
+
+            const size = Math.min(
+                stage.clientWidth * 0.62,
+                stage.clientHeight * 0.62,
+                600
+            );
+
+            cube.style.setProperty(
+                "--mission-cube-size",
+                `${size}px`
+            );
+
+            cube.style.setProperty(
+                "--mission-cube-depth",
+                `${size / 2}px`
+            );
+
+        };
+
+        const observer = new ResizeObserver(resize);
+
+        observer.observe(stage);
+
+        resize();
+
+
+        // =====================================
+        // SMOOTH ROTATION LOOP
+        // =====================================
+
+        const render = () => {
+
+            const dt = Math.min(
+                gsap.ticker.deltaRatio(60),
+                2
+            );
+
+            if (!dragging) {
+
+                rotation.x += velocity.x * dt;
+                rotation.y += velocity.y * dt;
+
+                velocity.x *= Math.pow(0.94, dt);
+
+                const idleSpeed =
+                    hovering || reducedMotion
+                        ? 0
+                        : 0.12;
+
+                velocity.y +=
+                    (idleSpeed - velocity.y)
+                    * 0.035 * dt;
+
+            }
+
+            cube.style.transform = `
+                rotateX(${rotation.x}deg)
+                rotateY(${rotation.y}deg)
+            `;
+
+        };
+
+        gsap.ticker.add(render);
+
+
+        // =====================================
+        // DRAG INTERACTION
+        // =====================================
+
+        const pointerDown = e => {
+
+            if (dragging) return;
+
+            if (e.pointerType === "mouse" && e.button !== 0)
+                return;
+
+            dragging = true;
+            pointerId = e.pointerId;
+
+            lastX = e.clientX;
+            lastY = e.clientY;
+
+            velocity.x = 0;
+            velocity.y = 0;
+
+            stage.setPointerCapture(e.pointerId);
+
+            stage.style.cursor = "grabbing";
+
+            gsap.to(hoverLayer, {
+                scale: 0.97,
+                duration: 0.4,
+                ease: "power3.out",
+                overwrite: "auto"
+            });
+
+        };
+
+
+        const pointerMove = e => {
+
+            if (!dragging || e.pointerId !== pointerId)
+                return;
+
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+
+            velocity.x = Math.max(
+                -15,
+                Math.min(15, -dy * 0.45)
+            );
+
+            velocity.y = Math.max(
+                -15,
+                Math.min(15, dx * 0.45)
+            );
+
+            rotation.x += -dy * 0.45;
+            rotation.y += dx * 0.45;
+
+            lastX = e.clientX;
+            lastY = e.clientY;
+
+        };
+
+
+        const pointerUp = e => {
+
+            if (!dragging || e.pointerId !== pointerId)
+                return;
+
+            dragging = false;
+            pointerId = null;
+
+            stage.style.cursor = "grab";
+
+            if (stage.hasPointerCapture(e.pointerId)) {
+
+                stage.releasePointerCapture(e.pointerId);
+
+            }
+
+            if (reducedMotion) {
+
+                velocity.x = 0;
+                velocity.y = 0;
+
+            }
+
+            gsap.to(hoverLayer, {
+                scale: 1,
+                duration: 0.9,
+                ease: "elastic.out(1, 0.5)",
+                overwrite: "auto"
+            });
+
+        };
+
+
+        // =====================================
+        // ELASTIC HOVER JERK
+        // =====================================
+
+        const pointerEnter = () => {
+
+            hovering = true;
+
+            if (dragging || reducedMotion) return;
+
+            gsap.killTweensOf(hoverLayer);
+
+            gsap.fromTo(
+                hoverLayer,
+                {
+                    y: -24,
+                    rotationZ: -9,
+                    scale: 1.025
+                },
+                {
+                    y: 0,
+                    rotationZ: 0,
+                    scale: 1,
+                    duration: 1.8,
+                    ease: "elastic.out(1, 0.3)",
+                    overwrite: true
+                }
+            );
+
+        };
+
+
+        const pointerLeave = () => {
+
+            hovering = false;
+
+            if (dragging) return;
+
+            gsap.to(hoverLayer, {
+                y: 0,
+                rotationZ: 0,
+                scale: 1,
+                duration: 1.2,
+                ease: "elastic.out(1, 0.45)",
+                overwrite: true
+            });
+
+        };
+
+
+        // =====================================
+        // KEYBOARD ROTATION
+        // =====================================
+
+        const keyDown = e => {
+
+            const directions = {
+                ArrowLeft: [0, -45],
+                ArrowRight: [0, 45],
+                ArrowUp: [-45, 0],
+                ArrowDown: [45, 0]
+            };
+
+            const direction = directions[e.key];
+
+            if (!direction) return;
+
+            e.preventDefault();
+
+            velocity.x = 0;
+            velocity.y = 0;
+
+            gsap.to(rotation, {
+                x: rotation.x + direction[0],
+                y: rotation.y + direction[1],
+                duration: reducedMotion ? 0 : 0.8,
+                ease: "power3.out",
+                overwrite: true
+            });
+
+        };
+
+
+        stage.addEventListener(
+            "pointerdown", pointerDown
+        );
+
+        stage.addEventListener(
+            "pointermove", pointerMove
+        );
+
+        stage.addEventListener(
+            "pointerup", pointerUp
+        );
+
+        stage.addEventListener(
+            "pointercancel", pointerUp
+        );
+
+        stage.addEventListener(
+            "lostpointercapture", pointerUp
+        );
+
+        hoverLayer.addEventListener(
+            "pointerenter", pointerEnter
+        );
+
+        hoverLayer.addEventListener(
+            "pointerleave", pointerLeave
+        );
+
+        stage.addEventListener(
+            "keydown", keyDown
+        );
+
+
+        // =====================================
+        // SECTION ENTRANCE ANIMATIONS
+        // =====================================
+
+        const ctx = gsap.context(() => {
+
+            if (reducedMotion) return;
+
+            const entrance = gsap.timeline({
+
+                scrollTrigger: {
+                    trigger: section,
+                    start: "top 90%",
+                    once: true
+                }
+
+            });
+
+            entrance.from(
+                ".mission-section-label",
+                {
+                    opacity: 0,
+                    y: 15,
+                    duration: 0.8,
+                    ease: "power3.out"
+                }
+            );
+
+            entrance.from(
+                ".mission-section-divider",
+                {
+                    scaleX: 0,
+                    transformOrigin: "left center",
+                    duration: 1.2,
+                    ease: "expo.inOut"
+                },
+                "-=0.5"
+            );
+
+            entrance.from(
+                ".mission-title-word",
+                {
+                    yPercent: 110,
+                    opacity: 0,
+                    duration: 1.4,
+                    stagger: 0.08,
+                    ease: "expo.out"
+                },
+                "-=0.7"
+            );
+
+            entrance.from(
+                ".mission-introduction",
+                {
+                    y: 25,
+                    opacity: 0,
+                    duration: 1.2,
+                    ease: "power3.out"
+                },
+                "-=0.9"
+            );
+
+            entrance.from(
+                ".mission-cube-entrance",
+                {
+                    opacity: 0,
+                    y: 65,
+                    scale: 0.85,
+                    duration: 1.8,
+                    ease: "expo.out"
+                },
+                "-=0.8"
+            );
+
+        }, section);
+
+
+        // =====================================
+        // ISOLATED CLEANUP
+        // =====================================
+
+        return () => {
+
+            ctx.revert();
+
+            observer.disconnect();
+
+            gsap.ticker.remove(render);
+
+            gsap.killTweensOf([
+                hoverLayer,
+                rotation
+            ]);
+
+            stage.removeEventListener(
+                "pointerdown", pointerDown
+            );
+
+            stage.removeEventListener(
+                "pointermove", pointerMove
+            );
+
+            stage.removeEventListener(
+                "pointerup", pointerUp
+            );
+
+            stage.removeEventListener(
+                "pointercancel", pointerUp
+            );
+
+            stage.removeEventListener(
+                "lostpointercapture", pointerUp
+            );
+
+            hoverLayer.removeEventListener(
+                "pointerenter", pointerEnter
+            );
+
+            hoverLayer.removeEventListener(
+                "pointerleave", pointerLeave
+            );
+
+            stage.removeEventListener(
+                "keydown", keyDown
+            );
+
+        };
+
+    }, []);
+
+
+    return (
+
+        <section
+            ref={missionRef}
+            className="relative w-full
+                       pt-16 md:pt-24
+                       pb-20 md:pb-32"
+        >
+
+
+            {/* SECTION LABEL */}
+
+            <div className="mission-section-label
+                            flex items-center
+                            justify-between
+                            text-[11px]
+                            font-mono
+                            tracking-wider
+                            text-[#9ba496]">
+
+                <span>creAIte / Our Purpose</span>
+
+                <span>01 — OUR MISSION</span>
+
+            </div>
+
+
+            <div className="mission-section-divider
+                            h-px bg-white/20
+                            mt-5 mb-12"/>
+
+
+            {/* SECTION HEADING */}
+
+            <h1
+                aria-label="Built for the unexpected."
+                className="flex flex-wrap
+                           gap-x-[0.23em]
+                           text-[clamp(3rem,8vw,8rem)]
+                           leading-[1.05]
+                           tracking-[-0.075em]
+                           font-medium"
+            >
+
+                {["Built", "for", "the", "unexpected."]
+                    .map((word, index) => (
+
+                    <span
+                        key={index}
+                        aria-hidden="true"
+                        className="overflow-hidden
+                                   inline-block
+                                   pb-2"
+                    >
+
+                        <span
+                            className="mission-title-word
+                                       inline-block"
+                            style={{
+                                color: index === 3
+                                    ? "#c9d9bc"
+                                    : "#edf0e9"
+                            }}
+                        >
+
+                            {word}
+
+                        </span>
+
+                    </span>
+
+                ))}
+
+            </h1>
+
+
+            {/* SECTION INTRODUCTION */}
+
+            <div className="mission-introduction
+                            flex flex-col md:flex-row
+                            md:items-end
+                            md:justify-between
+                            gap-6 mt-8">
+
+                <p className="max-w-[680px]
+                              text-base md:text-lg
+                              leading-[1.8]
+                              text-[#a4ada0]">
+
+                    At creAIte, we believe communication
+                    should remain accessible even when
+                    conventional networks fail. By combining
+                    offline connectivity, artificial intelligence
+                    and local data sharing, our project aims
+                    to support communities during emergencies
+                    and unexpected disruptions.
+
+                </p>
+
+                <span className="font-mono
+                                 text-[10px]
+                                 tracking-widest
+                                 text-[#879281]">
+
+                    OFFLINE. CONNECTED. RESILIENT.
+
+                </span>
+
+            </div>
+
+
+            {/* =====================================
+                INTERACTIVE 3D FEATURE CONTAINER
+            ===================================== */}
+
+            <div
+                ref={stageRef}
+                tabIndex={0}
+                aria-label="Interactive feature cube. Drag or use arrow keys to rotate."
+                className="relative w-full
+                           flex items-center justify-center
+                           h-[480px]
+                           sm:h-[650px]
+                           lg:h-[850px]
+                           mt-8
+                           cursor-grab
+                           select-none
+                           focus-visible:outline
+                           focus-visible:outline-[#c9d9bc]"
+                style={{
+                    perspective: "1800px",
+                    touchAction: "pan-y"
+                }}
+            >
+
+
+                {/* SUBTLE BACKGROUND GLOW */}
+
+                <div
+                    aria-hidden="true"
+                    className="absolute
+                               left-1/2 top-1/2
+                               -translate-x-1/2
+                               -translate-y-1/2
+                               w-[65%] aspect-square
+                               rounded-full
+                               pointer-events-none"
+                    style={{
+                        background:
+                            "radial-gradient(circle, " +
+                            "rgba(130,160,115,0.07), " +
+                            "transparent 70%)"
+                    }}
+                />
+
+
+                {/* ENTRANCE ANIMATION LAYER */}
+
+                <div
+                    className="mission-cube-entrance"
+                    style={{
+                        transformStyle: "preserve-3d"
+                    }}
+                >
+
+
+                    {/* ELASTIC HOVER LAYER */}
+
+                    <div
+                        ref={hoverRef}
+                        style={{
+                            transformStyle: "preserve-3d",
+                            willChange: "transform"
+                        }}
+                    >
+
+
+                        {/* ROTATING CUBE */}
+
+                        <div
+                            ref={cubeRef}
+                            className="relative"
+                            style={{
+                                "--mission-cube-size": "300px",
+                                "--mission-cube-depth": "150px",
+                                width: "var(--mission-cube-size)",
+                                height: "var(--mission-cube-size)",
+                                transformStyle: "preserve-3d",
+                                transform:
+                                    "rotateX(-14deg) rotateY(24deg)",
+                                willChange: "transform",
+                                containerType: "inline-size"
+                            }}
+                        >
+
+                            {features.map(feature => (
+
+                                <div
+                                    key={feature.number}
+                                    className="absolute inset-0
+                                               flex flex-col
+                                               justify-between
+                                               overflow-hidden
+                                               border
+                                               border-[#9cba8b]/50"
+                                    style={{
+                                        transform:
+                                            `${feature.rotation} ` +
+                                            `translateZ(var(--mission-cube-depth))`,
+
+                                        backfaceVisibility: "hidden",
+
+                                        padding: "8%",
+
+                                        background:
+                                            "linear-gradient(145deg, " +
+                                            "#354334 0%, " +
+                                            "#242f25 45%, " +
+                                            "#19221b 100%)",
+
+                                        boxShadow:
+                                            "inset 0 0 70px " +
+                                            "rgba(0,0,0,0.15)"
+                                    }}
+                                >
+
+
+                                    {/* FACE HEADER */}
+
+                                    <div className="flex
+                                                    justify-between
+                                                    items-center
+                                                    border-b
+                                                    border-[#c9d9bc]/20
+                                                    pb-4">
+
+                                        <span
+                                            className="font-mono
+                                                       tracking-widest
+                                                       text-[#c9d9bc]"
+                                            style={{
+                                                fontSize: "3cqw"
+                                            }}
+                                        >
+
+                                            creAIte
+
+                                        </span>
+
+                                        <span
+                                            className="font-mono
+                                                       text-[#a4ada0]"
+                                            style={{
+                                                fontSize: "3cqw"
+                                            }}
+                                        >
+
+                                            {feature.number} / 06
+
+                                        </span>
+
+                                    </div>
+
+
+                                    {/* FEATURE NUMBER */}
+
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute
+                                                   right-[7%]
+                                                   top-[15%]
+                                                   font-medium
+                                                   tracking-tighter
+                                                   text-white/[0.035]
+                                                   pointer-events-none"
+                                        style={{
+                                            fontSize: "45cqw"
+                                        }}
+                                    >
+
+                                        {feature.number}
+
+                                    </span>
+
+
+                                    {/* FEATURE TITLE */}
+
+                                    <h2
+                                        className="relative
+                                                   font-medium
+                                                   leading-[1.02]
+                                                   tracking-[-0.055em]
+                                                   text-[#edf0e9]"
+                                        style={{
+                                            fontSize: "11cqw"
+                                        }}
+                                    >
+
+                                        {feature.title}
+
+                                    </h2>
+
+
+                                    {/* FEATURE DESCRIPTION */}
+
+                                    <p
+                                        className="relative
+                                                   leading-relaxed
+                                                   text-[#b4c1ae]"
+                                        style={{
+                                            fontSize: "4.3cqw"
+                                        }}
+                                    >
+
+                                        {feature.description}
+
+                                    </p>
+
+
+                                    {/* FACE FOOTER */}
+
+                                    <div className="border-t
+                                                    border-[#c9d9bc]/20
+                                                    pt-4">
+
+                                        <span
+                                            className="font-mono
+                                                       tracking-wider
+                                                       text-[#879b80]"
+                                            style={{
+                                                fontSize: "2.6cqw"
+                                            }}
+                                        >
+
+                                            DESIGNED FOR THE UNEXPECTED
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            ))}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {/* INTERACTION INSTRUCTIONS */}
+
+            <div className="flex flex-col
+                            items-center gap-3">
+
+                <div className="flex items-center
+                                gap-3
+                                text-[#c9d9bc]">
+
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+
+                        <path d="M12 3v18M3 12h18"/>
+                        <path d="m9 6 3-3 3 3"/>
+                        <path d="m9 18 3 3 3-3"/>
+                        <path d="m6 9-3 3 3 3"/>
+                        <path d="m18 9 3 3-3 3"/>
+
+                    </svg>
+
+                    <span className="text-[11px]
+                                     font-mono
+                                     tracking-widest">
+
+                        DRAG TO EXPLORE
+
+                    </span>
+
+                </div>
+
+                <p className="text-xs
+                              text-[#879281]
+                              text-center">
+
+
+                </p>
+
+            </div>
+
+
+            {/* SECTION FOOTER */}
+
+            
+
+        </section>
+
+    );
+
+}
 
 export default function Home() {
 
@@ -75,7 +989,7 @@ export default function Home() {
 
         if (!nav) return;
 
-        const base = nav.querySelector(".original-border");
+        const base = nav.querySelector (".original-border");
         const border = nav.querySelector(".elastic-border");
         const indicator = nav.querySelector(".indicator");
 
@@ -1052,7 +1966,7 @@ export default function Home() {
             <main className="max-w-[1440px]
                              mx-auto px-5
                              md:px-12 lg:px-20">
-
+                                    <MissionSection />
 
                 {/* ==================================
                     MEET THE TEAM
